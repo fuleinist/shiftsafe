@@ -74,6 +74,17 @@
           </label>
         </div>
 
+        <div class="row">
+          <label for="skin">
+            <span>Skin type</span>
+            <select id="skin" name="skin"></select>
+          </label>
+          <label for="spf">
+            <span>Sunscreen SPF</span>
+            <select id="spf" name="spf"></select>
+          </label>
+        </div>
+
         <label class="check" for="acclimatised">
           <input id="acclimatised" name="acclimatised" type="checkbox" checked />
           <span>Crew is acclimatised to heat</span>
@@ -144,6 +155,45 @@
             <div class="strip" id="strip"></div>
           </section>
 
+          <section class="panel uv-panel" id="uv-panel" hidden>
+            <div class="panel-head">
+              <h2>UV protection</h2>
+              <span class="legend">
+                <span class="dot line"></span> UV 3 line
+                <span class="dot limit"></span> UV 8 line
+                <span class="dot uv-mark"></span> Reapply
+              </span>
+            </div>
+            <div class="uv-cards">
+              <article class="card">
+                <p class="card-label">Peak UV</p>
+                <p class="card-value" id="uv-peak">—</p>
+                <p class="card-note" id="uv-peak-note"></p>
+              </article>
+              <article class="card">
+                <p class="card-label">Burn time</p>
+                <p class="card-value" id="uv-burn">—</p>
+                <p class="card-note" id="uv-burn-note"></p>
+              </article>
+              <article class="card">
+                <p class="card-label">UV dose</p>
+                <p class="card-value" id="uv-dose">—</p>
+                <p class="card-note" id="uv-dose-note"></p>
+              </article>
+              <article class="card">
+                <p class="card-label">Reapply</p>
+                <p class="card-value" id="uv-reapply">—</p>
+                <p class="card-note" id="uv-reapply-note"></p>
+              </article>
+            </div>
+            <canvas id="uv-chart" width="900" height="220" role="img"
+              aria-label="Bar chart of UV index for each hour of the shift"></canvas>
+            <p class="uv-advice" id="uv-advice"></p>
+            <p class="small">
+              UV dose is ambient exposure for fully exposed skin. This is an estimate, not medical advice.
+            </p>
+          </section>
+
           <section class="panel">
             <h2>Hour by hour</h2>
             <div class="table-wrap">
@@ -154,6 +204,8 @@
                     <th>Temp</th>
                     <th>RH</th>
                     <th>Sun</th>
+                    <th>UV</th>
+                    <th>Dose (SED)</th>
                     <th>WBGT</th>
                     <th>Work</th>
                     <th>Rest</th>

@@ -69,6 +69,11 @@ DEFAULT_SHIFT_HOURS = 8
 DEFAULT_EARLIEST_START = 5
 DEFAULT_LATEST_START = 14
 
+# Defaults for the UV dose log.
+DEFAULT_SKIN = 2
+DEFAULT_SPF = 30
+ALLOWED_SPF = (0, 15, 30, 50)
+
 
 def continuous_limit(intensity: str, acclimatised: bool = True) -> float:
     """Return the ISO 7243 WBGT limit for continuous work, in degC."""

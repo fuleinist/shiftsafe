@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from . import config
+from . import config, uv
 from .workrest import reason, water_litres, work_minutes
 from .wbgt import heat_class, wbgt
 
@@ -90,6 +90,8 @@ def build_plan(
     exposure: str,
     acclimatised: bool,
     measured_wbgt: float | None = None,
+    skin: int = config.DEFAULT_SKIN,
+    spf: int = config.DEFAULT_SPF,
 ) -> dict:
     """Return the full plan document for one day and one set of settings."""
     day_hours = [row for row in hours if row["time"][:10] == date]
@@ -136,6 +138,7 @@ def build_plan(
                 "rh": row["rh"],
                 "wind_ms": row.get("wind_ms", 0.0),
                 "shortwave_wm2": row.get("solar", 0.0),
+                "uv": row.get("uv"),
                 "wbgt": row["wbgt"],
                 "limit": round(limit, 1),
                 "work_min": work,
@@ -147,6 +150,10 @@ def build_plan(
         )
 
     peak = max(rows, key=lambda item: item["wbgt"])
+    uv_additions, uv_block = uv.build_uv(rows, skin, spf)
+    for row, addition in zip(rows, uv_additions):
+        row.pop("uv", None)
+        row.update(addition)
     hottest_allowed = max(row["wbgt"] for row in day_hours)
     hours_above = sum(1 for row in rows if row["wbgt"] > limit)
 
@@ -195,6 +202,7 @@ def build_plan(
         "crew": crew,
         "acclimatised": acclimatised,
         "hours": rows,
+        "uv": uv_block,
         "totals": {
             "work_minutes": total_work,
             "rest_minutes": total_rest,
