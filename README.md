@@ -6,7 +6,7 @@ Heat-safe shift planner. It estimates WBGT from open weather data. It returns a 
 time, work-rest cycles and a water target for the crew.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Tests](https://img.shields.io/badge/tests-56%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-79%20passing-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 
 ## Why
@@ -30,6 +30,8 @@ Every number is an estimate from weather data. It is not a measurement.
   and ISO 7243 limits. Acclimatised and unacclimatised crews work to different limits.
 - **Water target.** Litres per worker and litres for the whole crew, from a sweat-rate
   model that scales with heat.
+- **UV dose log.** Per-hour UV index, erythemal dose, burn-time estimate and reapply
+  timing for fully exposed skin. Pick a skin type and SPF; missing UV stays missing.
 - **Crew card and CSV.** Print one page for the site. Export the hourly table.
 - **Offline fallback.** A bundled real forecast keeps the demo alive when the API is
   unreachable. The banner says which source is in use.
@@ -56,15 +58,14 @@ python -m pytest
 
 ## Screenshots
 
-Darwin, 21 November 2026, heavy work, 8-hour shift, crew of 6. The planner starts the
-crew at 05:00. Peak WBGT is 30.9 °C at 12:00. The crew works 4.8 hours and rests
-3.2 hours.
+Cherrybrook, 28 December 2026. Default plan: 05:00 start, moderate work, crew of 4.
+Peak UV is 8.7 (very high) at 12:00. The UV panel shows burn time, dose and reapply times.
 
-![Plan view with summary cards, WBGT chart and hourly table](docs/screenshots/plan-desktop.png)
+![Plan view with the UV protection panel, charts and hourly table](docs/screenshots/hero-desktop.png)
 
-The crew card prints on one page. Work and rest pairs are minutes in each hour.
+The same view at a mobile width.
 
-![Printable crew card](docs/screenshots/crew-card.png)
+![Mobile view of the plan](docs/screenshots/hero-mobile.png)
 
 ## How the estimate works
 
@@ -99,16 +100,25 @@ curl "http://127.0.0.1:8123/api/plan.csv?place=darwin&date=2026-11-21" -o plan.c
 
 Query parameters for `/api/plan`: `place` or `lat`+`lon`, `date`, `intensity`
 (`light`, `moderate`, `heavy`), `crew`, `shift_hours`, `earliest_start`,
-`latest_start`, `exposure` (`sun`, `shade`, `mixed`), `acclimatised`,
-`measured_wbgt`.
+`latest_start`, `exposure` (`sun`, `shade`, `mixed`), `acclimatised`, `skin` (1–6),
+`spf` (0, 15, 30 or 50), `measured_wbgt`.
+
+The plan document carries a `uv` block: peak UV, burn minutes with and without SPF,
+total dose in SED, reapply times and a protection window. Each hour carries
+`uv_index`, `uv_category`, `uv_dose_sed`, `uv_cumulative_sed` and `uv_reapply`.
+A forecast without UV reports `available: false`; the values stay null.
 
 ## Data sources
 
 - [Open-Meteo Forecast API](https://open-meteo.com/en/docs) — hourly temperature,
-  relative humidity, wind speed and shortwave radiation. Free. No key.
+  relative humidity, wind speed, shortwave radiation and UV index. Free. No key.
 - [ISO 7243:2017](https://www.iso.org/standard/67188.html) — WBGT reference values.
 - [ACGIH heat stress TLVs](https://www.acgih.org/) — work-rest allocations.
 - [Safe Work Australia](https://www.safeworkaustralia.gov.au/) — heat guidance.
+- [WHO Global Solar UV Index](https://www.who.int/publications/i/item/9789240042667) —
+  UV categories and the 0.9 SED-per-UV-hour dose rate.
+- [SunSmart (Cancer Council Australia)](https://www.sunsmart.com.au/) — protection
+  from UV 3 and reapply timing.
 - Bundled snapshot — `data/sample_forecast.json`. A real Open-Meteo response for
   Cherrybrook, NSW, collected on 2026-11-16. It covers three days.
 
@@ -117,7 +127,9 @@ Query parameters for `/api/plan`: `place` or `lat`+`lon`, `date`, `intensity`
 - WBGT from weather data is an estimate. Use a meter for a stop decision.
 - The model assumes summer workwear and no radiant heat from plant.
 - The globe uplift is a bounded assumption, not a published fit.
-- The bundled snapshot covers one point and three days.
+- Forecast UV can differ from the UV at the site. Burn time varies by person.
+  SPF assumes correct application. The burn estimate is not medical advice.
+- The bundled snapshot covers one point and three days, and it has no UV values.
 - This tool never replaces an official warning, a site procedure, or the judgement of
   a supervisor.
 

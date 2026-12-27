@@ -35,6 +35,8 @@ A shift plan comes out. No account. No API key.
 10. Measured WBGT input. A site can enter a meter reading and see the difference.
 11. SQLite response cache with a visible fetch time. TTL is 30 minutes.
 12. Tests with pytest.
+13. UV dose log. Per-hour UV index, erythemal dose, burn-time estimate and reapply
+    timing for fully exposed skin, from the same forecast.
 
 ### Out of scope
 
@@ -65,6 +67,10 @@ A shift plan comes out. No account. No API key.
 | 15 | The page renders summary cards, a WBGT chart, a work-rest strip and a table | screenshot |
 | 16 | `GET /api/plan.csv` returns one row per shift hour | test |
 | 17 | `python -m pytest` passes | local run |
+| 18 | A UV index of 5.0 gives a dose rate of 4.50 SED per hour | test |
+| 19 | Missing UV stays null through the plan, the API and the CSV | test |
+| 20 | An invalid skin type or SPF returns 400 | test |
+| 21 | The CSV carries `uv_index`, `uv_category`, `uv_dose_sed`, `uv_cumulative_sed` and `uv_reapply` | test |
 
 ## Model definitions
 
@@ -159,6 +165,38 @@ base = {light: 0.40, moderate: 0.60, heavy: 0.80}
 Water for the shift is the sum of `rate * work_fraction` for each hour. The card
 shows litres per worker and litres for the crew.
 
+### UV dose model
+
+The forecast carries an hourly UV index. The app turns it into dose, burn time and
+reapply timing for fully exposed skin. All UV arithmetic lives in `shiftsafe/uv.py`.
+The dose is ambient exposure. It does not adjust for clothing, shade or sunscreen.
+
+Dose rate is linear in the UV index, on the WHO standard erythemal dose:
+
+```
+dose_rate = 0.9 * max(0, uv_index)   SED per hour
+```
+
+Burn minutes for fully exposed skin at the peak hour:
+
+```
+minutes = skin_med_sed[skin] * 60 / (0.9 * uv_index)
+skin_med_sed = {1: 2.0, 2: 2.5, 3: 3.0, 4: 4.5, 5: 6.0, 6: 10.0}
+```
+
+The values are WHO/Whitlock skin-type medians in SED. An SPF above 0 multiplies the
+unrounded minutes. SPF 0 means no sunscreen and the SPF-adjusted figure is null.
+The burn estimate is an estimate, not medical advice.
+
+Protection starts at UV 3. The app flags a reapply on the first shift hour with
+UV >= 3, then every 2 hours while the chain holds. A missing UV value at a candidate
+hour breaks the chain; a missing value elsewhere does not.
+
+Missing UV stays null from parse to planner to API to CSV. The app never substitutes
+0 and never interpolates. A day with partial UV stays available, with nulls where the
+forecast has no value. A forecast with no UV at all reports `available: false` with a
+reason.
+
 ## Planner
 
 Candidate start hours run from `earliest_start` to `latest_start`, on the hour.
@@ -189,10 +227,13 @@ The response reports the total cost, so the user can compare options.
 
 - Open-Meteo Forecast API — <https://open-meteo.com/en/docs>
   Fields: `temperature_2m`, `relative_humidity_2m`, `wind_speed_10m`,
-  `shortwave_radiation`. Free for non-commercial use. No key.
+  `shortwave_radiation`, `uv_index`. Free for non-commercial use. No key.
 - ISO 7243:2017 — ergonomics of the thermal environment, WBGT index.
 - ACGIH TLV — heat stress, work/rest allocations.
 - Safe Work Australia — guidance on heat and outdoor work.
+- WHO Global Solar UV Index guidance — UV categories and the 0.9 SED-per-UV-hour
+  dose rate.
+- SunSmart (Cancer Council Australia) — protection from UV 3 and reapply timing.
 - Bundled snapshot — `data/sample_forecast.json`. A real Open-Meteo response for
   Cherrybrook, NSW. Collected on 2026-11-16. It exists for offline demos and tests.
 
@@ -204,6 +245,9 @@ The response reports the total cost, so the user can compare options.
 - The globe uplift and its wind damping are engineering assumptions. They have bounds,
   but they are not a published fit.
 - The bundled snapshot covers three days. It is not a forecast for any other site.
+- Forecast UV can differ from the UV at the site. A measured reading wins.
+- Burn time varies by person, medication and skin history. SPF assumes correct,
+  generous application. The burn estimate is not medical advice.
 - A plan is guidance. It never replaces an official warning, a site procedure, or
   the judgement of a supervisor.
 

@@ -12,6 +12,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 
 from . import config, places, planner, providers
+from . import uv as uvmod
 from .providers import Cache, ForecastUnavailable
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -92,8 +93,34 @@ def create_app(cache_path: str | Path | None = None, fetcher=providers.fetch_liv
                 detail="latest_start plus shift_hours must finish by 24:00.",
             )
 
+    def uv_params(skin: str, spf: str) -> tuple[int, int]:
+        """Parse skin and spf query values. Anything invalid is a 400."""
+        try:
+            skin_value = int(str(skin).strip())
+        except (TypeError, ValueError):
+            raise HTTPException(
+                status_code=400, detail="skin must be an integer from 1 to 6."
+            )
+        if skin_value not in range(1, 7):
+            raise HTTPException(
+                status_code=400, detail="skin must be an integer from 1 to 6."
+            )
+        try:
+            spf_value = int(str(spf).strip())
+        except (TypeError, ValueError):
+            raise HTTPException(
+                status_code=400,
+                detail=f"spf must be one of {list(config.ALLOWED_SPF)}.",
+            )
+        if spf_value not in config.ALLOWED_SPF:
+            raise HTTPException(
+                status_code=400,
+                detail=f"spf must be one of {list(config.ALLOWED_SPF)}.",
+            )
+        return skin_value, spf_value
+
     def build(lat, lon, date, intensity, crew, shift_hours, earliest, latest,
-              exposure, acclimatised, measured_wbgt, tz) -> dict:
+              exposure, acclimatised, measured_wbgt, tz, skin, spf) -> dict:
         try:
             hours, meta = providers.get_forecast(lat, lon, cache, fetcher=fetcher, tz=tz)
         except ForecastUnavailable as error:
@@ -122,6 +149,8 @@ def create_app(cache_path: str | Path | None = None, fetcher=providers.fetch_liv
                 exposure,
                 acclimatised,
                 measured_wbgt,
+                skin=skin,
+                spf=spf,
             )
         except ValueError as error:
             raise HTTPException(status_code=400, detail=str(error)) from error
@@ -160,6 +189,19 @@ def create_app(cache_path: str | Path | None = None, fetcher=providers.fetch_liv
             },
             "places": len(places.PLACES),
             "max_shift_hours": config.MAX_SHIFT_HOURS,
+            "uv": {
+                "default_skin": config.DEFAULT_SKIN,
+                "default_spf": config.DEFAULT_SPF,
+                "skin_types": [
+                    {"id": key, "label": label} for key, label in uvmod.SKIN_LABELS.items()
+                ],
+                "spf_options": [
+                    {"id": 0, "label": "None"},
+                    {"id": 15, "label": "SPF 15"},
+                    {"id": 30, "label": "SPF 30+"},
+                    {"id": 50, "label": "SPF 50+"},
+                ],
+            },
         }
 
     @app.get("/api/plan")
@@ -176,9 +218,12 @@ def create_app(cache_path: str | Path | None = None, fetcher=providers.fetch_liv
         exposure: str = Query(default="sun"),
         acclimatised: bool = Query(default=True),
         measured_wbgt: float | None = Query(default=None, ge=-10.0, le=60.0),
+        skin: str = Query(default=str(config.DEFAULT_SKIN)),
+        spf: str = Query(default=str(config.DEFAULT_SPF)),
     ) -> dict:
         resolved = resolve_place(place, lat, lon)
         validate(intensity, exposure, crew, shift_hours, earliest_start, latest_start)
+        skin_value, spf_value = uv_params(skin, spf)
         document = build(
             resolved["lat"],
             resolved["lon"],
@@ -192,6 +237,8 @@ def create_app(cache_path: str | Path | None = None, fetcher=providers.fetch_liv
             acclimatised,
             measured_wbgt,
             places.timezone_for(resolved),
+            skin_value,
+            spf_value,
         )
         document["place"] = resolved
         return document
@@ -210,9 +257,12 @@ def create_app(cache_path: str | Path | None = None, fetcher=providers.fetch_liv
         exposure: str = Query(default="sun"),
         acclimatised: bool = Query(default=True),
         measured_wbgt: float | None = Query(default=None, ge=-10.0, le=60.0),
+        skin: str = Query(default=str(config.DEFAULT_SKIN)),
+        spf: str = Query(default=str(config.DEFAULT_SPF)),
     ) -> Response:
         resolved = resolve_place(place, lat, lon)
         validate(intensity, exposure, crew, shift_hours, earliest_start, latest_start)
+        skin_value, spf_value = uv_params(skin, spf)
         document = build(
             resolved["lat"],
             resolved["lon"],
@@ -226,6 +276,8 @@ def create_app(cache_path: str | Path | None = None, fetcher=providers.fetch_liv
             acclimatised,
             measured_wbgt,
             places.timezone_for(resolved),
+            skin_value,
+            spf_value,
         )
         plan = document["plan"]
 
@@ -250,6 +302,11 @@ def create_app(cache_path: str | Path | None = None, fetcher=providers.fetch_liv
                 "rest_min",
                 "water_l_per_worker",
                 "class",
+                "uv_index",
+                "uv_category",
+                "uv_dose_sed",
+                "uv_cumulative_sed",
+                "uv_reapply",
             ]
         )
         for row in plan["hours"]:
@@ -272,6 +329,11 @@ def create_app(cache_path: str | Path | None = None, fetcher=providers.fetch_liv
                     row["rest_min"],
                     row["water_l"],
                     row["class"],
+                    "" if row["uv_index"] is None else row["uv_index"],
+                    row["uv_category"] or "",
+                    "" if row["uv_dose_sed"] is None else row["uv_dose_sed"],
+                    "" if row["uv_cumulative_sed"] is None else row["uv_cumulative_sed"],
+                    "yes" if row["uv_reapply"] else "no",
                 ]
             )
         filename = f"shiftsafe-{plan['date']}-{resolved['name'].replace(' ', '-').lower()}.csv"

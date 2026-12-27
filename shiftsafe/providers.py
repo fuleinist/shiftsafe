@@ -18,7 +18,7 @@ from . import config
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 SNAPSHOT_PATH = DATA_DIR / "sample_forecast.json"
 API_URL = "https://api.open-meteo.com/v1/forecast"
-FIELDS = "temperature_2m,relative_humidity_2m,wind_speed_10m,shortwave_radiation"
+FIELDS = "temperature_2m,relative_humidity_2m,wind_speed_10m,shortwave_radiation,uv_index"
 
 
 class ForecastUnavailable(RuntimeError):
@@ -34,6 +34,16 @@ def _clean(value, fallback=0.0):
         return fallback
 
 
+def _clean_uv(value):
+    """UV index as a float, or None. Never default a missing UV value to 0.0."""
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def parse_payload(payload: dict) -> list[dict]:
     """Turn an Open-Meteo payload into one dict per hour."""
     hourly = payload.get("hourly") or {}
@@ -42,6 +52,7 @@ def parse_payload(payload: dict) -> list[dict]:
     rhs = hourly.get("relative_humidity_2m") or []
     winds = hourly.get("wind_speed_10m") or []
     solar = hourly.get("shortwave_radiation") or []
+    uvs = hourly.get("uv_index") or []
 
     rows = []
     for index, stamp in enumerate(times):
@@ -52,6 +63,7 @@ def parse_payload(payload: dict) -> list[dict]:
                 "rh": _clean(rhs[index] if index < len(rhs) else None, 60.0),
                 "wind_ms": _clean(winds[index] if index < len(winds) else None, 0.0),
                 "solar": _clean(solar[index] if index < len(solar) else None, 0.0),
+                "uv": _clean_uv(uvs[index] if index < len(uvs) else None),
             }
         )
     return rows
