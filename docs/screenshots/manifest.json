@@ -1,0 +1,107 @@
+{
+  "url": "http://127.0.0.1:8123",
+  "tier": "B",
+  "title": "shiftsafe — heat-safe shift planner",
+  "repo": "G:\\dev\\projects\\shiftsafe",
+  "gitSha": "ad2cd032b064707640dc890258e3990e09450a84",
+  "capturedAt": "2026-12-27T19:39:56.536Z",
+  "viewports": [
+    "1440x900",
+    "390x844"
+  ],
+  "tool": "playwright",
+  "httpStatus": 200,
+  "screenshots": [
+    {
+      "file": "docs/screenshots/hero-desktop.png",
+      "bytes": 296369
+    },
+    {
+      "file": "docs/screenshots/hero-mobile.png",
+      "bytes": 238965
+    }
+  ],
+  "results": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "failedRequests": [],
+    "overflow": false,
+    "mobile": {
+      "available": true,
+      "status": 200,
+      "overflow": false,
+      "kb": 233
+    },
+    "focus": {
+      "sampled": 6,
+      "withFocusStyle": 6,
+      "samples": [
+        {
+          "tag": "SELECT",
+          "text": "SydneyCherrybrookParramattaPenrithBlackt",
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "boxShadow": "none"
+        },
+        {
+          "tag": "SELECT",
+          "text": "2026-12-282026-12-292026-12-302026-12-31",
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "boxShadow": "none"
+        },
+        {
+          "tag": "SELECT",
+          "text": "Light (walking, light tools)Moderate (li",
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "boxShadow": "none"
+        },
+        {
+          "tag": "INPUT",
+          "text": "",
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "boxShadow": "none"
+        },
+        {
+          "tag": "INPUT",
+          "text": "",
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "boxShadow": "none"
+        },
+        {
+          "tag": "SELECT",
+          "text": "Full sun\n              Shade\n           ",
+          "outlineStyle": "solid",
+          "outlineWidth": "2px",
+          "boxShadow": "none"
+        }
+      ]
+    },
+    "reducedMotion": {
+      "available": true,
+      "matches": true,
+      "infinite": 0
+    },
+    "scene": {
+      "canvasCount": 2,
+      "fallbackExists": false,
+      "fallbackVisible": false,
+      "stats": null
+    },
+    "bundleKb": {
+      "uncompressed": {
+        "js": 19,
+        "css": 9,
+        "total": 28
+      },
+      "gzip": {
+        "jsKb": 6,
+        "cssKb": 2,
+        "totalKb": 8
+      }
+    }
+  }
+}

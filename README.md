@@ -58,15 +58,14 @@ python -m pytest
 
 ## Screenshots
 
-Darwin, 21 November 2026, heavy work, 8-hour shift, crew of 6. The planner starts the
-crew at 05:00. Peak WBGT is 30.9 °C at 12:00. The crew works 4.8 hours and rests
-3.2 hours.
+Cherrybrook, 28 December 2026. Default plan: 05:00 start, moderate work, crew of 4.
+Peak UV is 8.7 (very high) at 12:00. The UV panel shows burn time, dose and reapply times.
 
-![Plan view with summary cards, WBGT chart and hourly table](docs/screenshots/plan-desktop.png)
+![Plan view with the UV protection panel, charts and hourly table](docs/screenshots/hero-desktop.png)
 
-The crew card prints on one page. Work and rest pairs are minutes in each hour.
+The same view at a mobile width.
 
-![Printable crew card](docs/screenshots/crew-card.png)
+![Mobile view of the plan](docs/screenshots/hero-mobile.png)
 
 ## How the estimate works
 
